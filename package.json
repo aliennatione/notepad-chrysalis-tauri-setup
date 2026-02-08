@@ -1,0 +1,13 @@
+{
+  "name": "notepad-chrysalis",
+  "version": "1.0.0",
+  "description": "Notepad++ Chrysalis Attack Detector - Lotus Blossom 2025",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0"
+  }
+}
