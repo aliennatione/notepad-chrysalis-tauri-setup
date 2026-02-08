@@ -1,0 +1,63 @@
+name: "Publish Release"
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: # Permette l'avvio manuale
+
+jobs:
+  publish:
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [macos-latest, ubuntu-22.04, windows-latest]
+
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # 1. Setup Node.js (necessario per il frontend)
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm' # Cambia in 'yarn' o 'pnpm' se usi quelli
+
+      # 2. Setup Rust (necessario per il backend Tauri)
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      # 3. Installazione dipendenze di sistema (Solo per Linux)
+      - name: Install dependencies (ubuntu only)
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgtk-3-dev \
+            libwebkit2gtk-4.0-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf
+
+      # 4. Installazione dipendenze Frontend
+      - name: Install frontend dependencies
+        run: npm install # Se usi yarn, metti 'yarn install'
+
+      # 5. Build di Tauri e creazione Release su GitHub
+      - name: Build and Publish
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: app-v__VERSION__ # Verrà sostituito dalla versione in tauri.conf.json
+          releaseName: "App v__VERSION__"
+          releaseBody: "Build automatizzata per la versione __VERSION__"
+          releaseDraft: true
+          prerelease: false
+          # Se vuoi compilare per Apple Silicon su Mac Intel:
+          # args: ${{ matrix.platform == 'macos-latest' && '--target universal-apple-darwin' || '' }}
